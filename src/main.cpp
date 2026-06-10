@@ -4,7 +4,7 @@
 
 #include <iostream>
 
-bool hit_sphere(const point3& center, double radius, const ray& r) {
+double hit_sphere(const point3& center, double radius, const ray& r) {
     point3 C = center;
     point3 Q = r.origin();
     point3 d = r.direction();
@@ -12,12 +12,21 @@ bool hit_sphere(const point3& center, double radius, const ray& r) {
     double b = -2.0 * dot((C - Q), d);
     double c = dot((C - Q), (C - Q)) - radius * radius;
     double discriminant = b * b - 4 * a * c;
-    return (discriminant >= 0);
+    if (discriminant >= 0) {
+        // t's will always be > 0 since the rays are towards the sphere
+        return (-b - std::sqrt(discriminant)) / (2.0 * a); // min(t1, t2) since we have + or - discriminant
+    }
+    else return -1;
 }
 
 color ray_color(const ray& r) {
-    if (hit_sphere(point3(0, 0, -1), 0.5, r)) {
-        return color(1, 0, 0);
+    double radius = 0.5;
+    point3 center = point3(0, 0, -1);
+    double t = hit_sphere(center, radius, r);
+    if (t > 0) {
+        point3 P = r.at(t); // ray hit point to the sphere
+        vec3 n = (P - center) / radius; // surface normal to the hit point
+        return 0.5*color(n.x()+1, n.y()+1, n.z()+1);
     }
 
     vec3 unit_direction = unit_vector(r.direction());
