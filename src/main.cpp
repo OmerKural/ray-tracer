@@ -1,39 +1,17 @@
-#include "../include/vec3.h"
-#include "../include/ray.h"
-#include "../include/color.h"
+#include "utility.h"
+#include "hittable.h"
+#include "hittable_list.h"
+#include "sphere.h"
 
-#include <iostream>
-
-double hit_sphere(const point3& center, double radius, const ray& r) {
-    point3 C = center;
-    point3 Q = r.origin();
-    point3 d = r.direction();
-    double a = dot(d, d);
-    double b = -2.0 * dot((C - Q), d);
-    double c = dot((C - Q), (C - Q)) - radius * radius;
-    double discriminant = b * b - 4 * a * c;
-    if (discriminant >= 0) {
-        // t's will always be > 0 since the rays are towards the sphere
-        return (-b - std::sqrt(discriminant)) / (2.0 * a); // min(t1, t2) since we have + or - discriminant
-    }
-    else return -1;
-}
-
-color ray_color(const ray& r) {
-    double radius = 0.5;
-    point3 center = point3(0, 0, -1);
-    double t = hit_sphere(center, radius, r);
-    if (t > 0) {
-        point3 P = r.at(t); // ray hit point to the sphere
-        vec3 n = (P - center) / radius; // surface normal to the hit point
-        return 0.5*color(n.x()+1, n.y()+1, n.z()+1);
+color ray_color(const ray& r, const hittable& world) {
+    hit_record rec;
+    if (world.hit(r, interval(0, infinity), rec)) {
+        return 0.5 * (rec.normal + color(1, 1, 1));
     }
 
     vec3 unit_direction = unit_vector(r.direction());
-    auto a = 0.5 * (unit_direction.y() + 1.0); // [-1, 1] -> [0, 1]
-    color white = color(1.0);
-    color blue = color(0.5, 0.7, 1.0);
-    return a * blue + (1.0 - a) * white;
+    auto a = 0.5*(unit_direction.y() + 1.0);
+    return (1.0-a)*color(1.0, 1.0, 1.0) + a*color(0.5, 0.7, 1.0);
 }
 
 int main()
@@ -44,6 +22,12 @@ int main()
 
     int image_width = 400;
     int image_height = std::max(1, int(image_width / aspect_ratio));
+
+    // World
+
+    hittable_list world;
+    world.add(make_shared<sphere>(point3(0, 0, -1), 0.5));
+    world.add(make_shared<sphere>(point3(0, -100.5, -1), 100));
 
     // Camera
     
@@ -58,8 +42,7 @@ int main()
     vec3 pixel_delta_u = viewport_u / image_width;
     vec3 pixel_delta_v = viewport_v / image_height;
 
-    point3 viewport_upper_left = camera_center 
-                               - vec3(0, 0, focal_length) - viewport_u / 2 - viewport_v / 2; // -z
+    point3 viewport_upper_left = camera_center - vec3(0, 0, focal_length) - viewport_u / 2 - viewport_v / 2; // -z
 
     point3 pixel00_loc = viewport_upper_left + .5 * (pixel_delta_u + pixel_delta_v);
 
@@ -76,7 +59,7 @@ int main()
             vec3 ray_direction = pixel_center - camera_center;
             ray r(camera_center, ray_direction);
 
-            auto pixel_color = color(ray_color(r));
+            color pixel_color = ray_color(r, world);
             write_color(std::cout, pixel_color);
         }
     }

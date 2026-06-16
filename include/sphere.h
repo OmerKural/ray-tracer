@@ -2,14 +2,13 @@
 #define SPHERE_H
 
 #include "hittable.h"
-#include "vec3.h"
 
 class sphere : public hittable {
 public:
     sphere(const point3& center, double radius) :
         center(center), radius(std::fmax(0, radius)) {}
 
-    bool hit(const ray& r, double ray_tmin, double ray_tmax, hit_record& rec) const override {
+    bool hit(const ray& r, interval ray_t, hit_record& rec) const override {
         point3 C = center;
         point3 Q = r.origin();
         point3 d = r.direction();
@@ -20,13 +19,13 @@ public:
 
         if (discriminant < 0) return false;
 
-        bool sqrtd = std::sqrt(discriminant);
+        double sqrtd = std::sqrt(discriminant);
 
         // choose root that is nearest & in the acceptable range
-        bool root = (-b - sqrtd) / 2.0 * a;
-        if (root <= ray_tmin || ray_tmax <= root) {
-            root = (-b + sqrtd) / 2.0 * a;
-            if (root <= ray_tmin || ray_tmax <= root)
+        double root = (-b - sqrtd) / (2.0 * a);
+        if (!ray_t.surrounds(root)) {
+            root = (-b + sqrtd) / (2.0 * a);
+            if (!ray_t.surrounds(root))
                 return false;
         }
 
